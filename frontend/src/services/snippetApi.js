@@ -1,13 +1,7 @@
-function getEndpoint() {
-  const endpoint = import.meta.env.VITE_MOCKAPI_URL?.trim();
-
-  if (!endpoint) {
-    throw new Error(
-      "URL MockAPI belum diatur. Salin .env.example menjadi .env.local lalu isi VITE_MOCKAPI_URL.",
-    );
-  }
-
-  return endpoint;
+function getEndpoint(id = "") {
+  const baseUrl = import.meta.env.VITE_API_URL?.trim() || "http://localhost:3001";
+  const endpoint = `${baseUrl.replace(/\/+$/, "")}/snippets`;
+  return id ? `${endpoint}/${encodeURIComponent(id)}` : endpoint;
 }
 
 function validasiSnippet(snippet) {
@@ -20,7 +14,7 @@ function validasiSnippet(snippet) {
     (snippet.catatan != null && typeof snippet.catatan !== "string")
   ) {
     throw new Error(
-      "Format data MockAPI tidak sesuai. Setiap snippet harus memiliki id, judul, bahasa, kode, dan catatan opsional.",
+      "Format data API tidak sesuai. Setiap snippet harus memiliki id, judul, bahasa, kode, dan catatan opsional.",
     );
   }
 
@@ -33,13 +27,25 @@ function validasiSnippet(snippet) {
 
 async function bacaJson(response, aksi) {
   if (!response.ok) {
-    throw new Error(`MockAPI gagal ${aksi} (HTTP ${response.status}). Periksa endpoint dan data API.`);
+    let detail;
+    try {
+      const body = await response.json();
+      detail = Array.isArray(body.message) ? body.message.join(", ") : body.message;
+    } catch {
+      detail = undefined;
+    }
+
+    throw new Error(
+      detail
+        ? `API gagal ${aksi}: ${detail}`
+        : `API gagal ${aksi} (HTTP ${response.status}). Pastikan backend berjalan.`,
+    );
   }
 
   try {
     return await response.json();
   } catch {
-    throw new Error(`Respons MockAPI saat ${aksi} bukan JSON yang valid.`);
+    throw new Error(`Respons API saat ${aksi} bukan JSON yang valid.`);
   }
 }
 
@@ -48,7 +54,7 @@ export async function ambilSnippet(signal) {
   const data = await bacaJson(response, "memuat snippet");
 
   if (!Array.isArray(data)) {
-    throw new Error("Respons MockAPI harus berupa daftar snippet (array).");
+    throw new Error("Respons API harus berupa daftar snippet (array).");
   }
 
   return data.map(validasiSnippet);

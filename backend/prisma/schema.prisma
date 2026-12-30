@@ -1,0 +1,20 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Snippet {
+  id        String   @id @default(cuid())
+  judul     String
+  bahasa    String
+  kode      String   @db.Text
+  catatan   String   @default("") @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("snippets")
+}
