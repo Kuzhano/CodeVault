@@ -8,12 +8,17 @@ function FormSnippet({
   onPerbarui,
   onBatalEdit,
   snippetDiedit,
+  draftFromAi,
   disabled = false,
 }) {
-  const [judul, setJudul] = useState(snippetDiedit?.judul ?? "");
-  const [bahasa, setBahasa] = useState(snippetDiedit?.bahasa ?? "JavaScript");
-  const [kode, setKode] = useState(snippetDiedit?.kode ?? "");
-  const [catatan, setCatatan] = useState(snippetDiedit?.catatan ?? "");
+  const [judul, setJudul] = useState(snippetDiedit?.judul ?? draftFromAi?.judul ?? "");
+  const [bahasa, setBahasa] = useState(
+    snippetDiedit?.bahasa ?? draftFromAi?.bahasa ?? "JavaScript",
+  );
+  const [kode, setKode] = useState(snippetDiedit?.kode ?? draftFromAi?.kode ?? "");
+  const [catatan, setCatatan] = useState(
+    snippetDiedit?.catatan ?? draftFromAi?.catatan ?? "",
+  );
   const [pesanError, setPesanError] = useState("");
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
   const sedangEdit = snippetDiedit !== null;

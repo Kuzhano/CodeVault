@@ -32,6 +32,17 @@ API berjalan pada `http://localhost:3001`. Atur `PORT` atau `FRONTEND_URL` di `.
 
 Endpoint: `GET /snippets`, `GET /snippets/:id`, `POST /snippets`, `PATCH /snippets/:id`, dan `DELETE /snippets/:id`.
 
+## Integrasi AI Groq
+
+Isi `GROQ_API_KEY`, `GROQ_MODEL` (gunakan model yang aktif di akun Groq), dan
+`AI_ACCESS_TOKEN` di `backend/.env`. Token akses AI harus berbeda dari API key Groq.
+Jangan pernah menaruh kedua rahasia tersebut di frontend atau meng-commit `.env`.
+
+Endpoint `POST /ai/snippets/generate` membutuhkan header
+`Authorization: Bearer <AI_ACCESS_TOKEN>` dan body `{ "prompt": "..." }`.
+Endpoint hanya menghasilkan draft dan tidak menyimpan snippet. API key Groq hanya
+digunakan dari backend.
+
 ## Pemeriksaan
 
 ```powershell
