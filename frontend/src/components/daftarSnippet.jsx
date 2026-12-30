@@ -1,6 +1,6 @@
 import KartuSnippet from "./kartuSnippet";
 
-function DaftarSnippet({ daftarSnippet, totalSnippet }) {
+function DaftarSnippet({ daftarSnippet, totalSnippet, onEdit }) {
   if (totalSnippet === 0) {
     return <p className="kosong">Belum ada data snippet</p>;
   }
@@ -14,10 +14,12 @@ function DaftarSnippet({ daftarSnippet, totalSnippet }) {
       {daftarSnippet.map((snippet) => (
         <KartuSnippet
           key={snippet.id}
+          snippet={snippet}
           judul={snippet.judul}
           bahasa={snippet.bahasa}
           kode={snippet.kode}
           catatan={snippet.catatan}
+          onEdit={onEdit}
         />
       ))}
     </section>
