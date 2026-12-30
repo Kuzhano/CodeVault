@@ -5,6 +5,7 @@ Aplikasi web untuk menyimpan potongan kode dan perintah yang sering terlupa, sep
 ## Fitur
 
 - **Tambah snippet**: simpan judul, bahasa/tool, kode, dan catatan opsional.
+- **Edit snippet**: ubah judul, bahasa/tool, kode, dan catatan snippet yang tersimpan.
 - **Cari snippet**: pencarian langsung pada judul, kode, dan catatan (tidak membedakan huruf besar/kecil).
 - **Filter per bahasa/tool**: tombol filter dibuat otomatis dari bahasa yang ada di data.
 - **Penanda warna per bahasa**: tiap bahasa punya warna sendiri pada kartu, badge, dan tombol filter.
@@ -131,11 +132,11 @@ Bahasa tanpa warna khusus tetap tampil dengan warna abu-abu bawaan.
 ## Keterbatasan Saat Ini
 
 - Aplikasi frontend bergantung pada URL dan ketersediaan collection MockAPI yang dikonfigurasi.
-- Belum ada fitur edit dan hapus snippet.
+- Belum ada fitur hapus snippet.
 
 ## Rencana Pengembangan
 
-- [ ] Hapus dan edit snippet
+- [ ] Hapus snippet
 - [ ] Tombol salin kode ke clipboard
 - [ ] Penyimpanan permanen melalui backend dan database
 - [ ] Login pengguna agar tiap orang punya koleksi sendiri

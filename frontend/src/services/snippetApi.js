@@ -64,3 +64,14 @@ export async function simpanSnippet(snippet) {
 
   return validasiSnippet(data);
 }
+
+export async function perbaruiSnippet(id, snippet) {
+  const response = await fetch(getEndpoint(id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(snippet),
+  });
+  const data = await bacaJson(response, "memperbarui snippet");
+
+  return validasiSnippet(data);
+}

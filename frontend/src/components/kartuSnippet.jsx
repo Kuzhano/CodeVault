@@ -1,9 +1,19 @@
-function KartuSnippet({ judul, bahasa, kode, catatan }) {
+function KartuSnippet({ snippet, judul, bahasa, kode, catatan, onEdit }) {
   return (
     <article className="kartu" data-bahasa={bahasa}>
       <div className="kartu-atas">
-        <h3>{judul}</h3>
-        <span className="badge">{bahasa}</span>
+        <div>
+          <h3>{judul}</h3>
+          <span className="badge">{bahasa}</span>
+        </div>
+        <button
+          className="tombol-edit"
+          type="button"
+          onClick={() => onEdit(snippet)}
+          aria-label={`Edit snippet ${judul}`}
+        >
+          Edit
+        </button>
       </div>
 
       <pre className="kode">

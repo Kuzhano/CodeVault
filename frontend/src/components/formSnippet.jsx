@@ -2,15 +2,22 @@ import { useState } from "react";
 
 const PILIHAN_BAHASA = ["JavaScript", "Python", "SQL", "Bash", "Git", "CSS", "HTML"];
 
-function FormSnippet({ onTambah, disabled = false }) {
-  const [judul, setJudul] = useState("");
-  const [bahasa, setBahasa] = useState("JavaScript");
-  const [kode, setKode] = useState("");
-  const [catatan, setCatatan] = useState("");
+function FormSnippet({
+  onTambah,
+  onPerbarui,
+  onBatalEdit,
+  snippetDiedit,
+  disabled = false,
+}) {
+  const [judul, setJudul] = useState(snippetDiedit?.judul ?? "");
+  const [bahasa, setBahasa] = useState(snippetDiedit?.bahasa ?? "JavaScript");
+  const [kode, setKode] = useState(snippetDiedit?.kode ?? "");
+  const [catatan, setCatatan] = useState(snippetDiedit?.catatan ?? "");
   const [pesanError, setPesanError] = useState("");
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+  const sedangEdit = snippetDiedit !== null;
 
-  async function handleTambah(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     if (judul.trim() === "" || kode.trim() === "") {
@@ -21,21 +28,31 @@ function FormSnippet({ onTambah, disabled = false }) {
     setPesanError("");
     setSedangMenyimpan(true);
     try {
-      await onTambah({ judul: judul.trim(), bahasa, kode, catatan: catatan.trim() });
-      setJudul("");
-      setBahasa("JavaScript");
-      setKode("");
-      setCatatan("");
+      const dataSnippet = { judul: judul.trim(), bahasa, kode, catatan: catatan.trim() };
+      if (sedangEdit) {
+        await onPerbarui(dataSnippet);
+      } else {
+        await onTambah(dataSnippet);
+      }
+
+      if (!sedangEdit) {
+        setJudul("");
+        setBahasa("JavaScript");
+        setKode("");
+        setCatatan("");
+      }
     } catch (error) {
-      setPesanError(error instanceof Error ? error.message : "Snippet gagal disimpan ke MockAPI.");
+      setPesanError(
+        error instanceof Error ? error.message : "Snippet gagal disimpan ke server.",
+      );
     } finally {
       setSedangMenyimpan(false);
     }
   }
 
   return (
-    <form className="form" onSubmit={handleTambah}>
-      <h2>Tambah snippet baru</h2>
+    <form className="form" onSubmit={handleSubmit}>
+      <h2>{sedangEdit ? "Edit snippet" : "Tambah snippet baru"}</h2>
 
       <div className="baris">
         <div className="field">
@@ -52,6 +69,9 @@ function FormSnippet({ onTambah, disabled = false }) {
         <div className="field">
           <label htmlFor="bahasa">Bahasa / Tool</label>
           <select id="bahasa" value={bahasa} onChange={(e) => setBahasa(e.target.value)}>
+            {!PILIHAN_BAHASA.includes(bahasa) && (
+              <option value={bahasa}>{bahasa}</option>
+            )}
             {PILIHAN_BAHASA.map((pilihan) => (
               <option key={pilihan} value={pilihan}>
                 {pilihan}
@@ -88,13 +108,27 @@ function FormSnippet({ onTambah, disabled = false }) {
         </p>
       )}
 
-      <button
-        className="tombol"
-        type="submit"
-        disabled={disabled || sedangMenyimpan}
-      >
-        {disabled ? "Memuat..." : sedangMenyimpan ? "Menyimpan..." : "Tambah"}
-      </button>
+      <div className="aksi-form">
+        <button className="tombol" type="submit" disabled={disabled || sedangMenyimpan}>
+          {disabled
+            ? "Memuat..."
+            : sedangMenyimpan
+              ? "Menyimpan..."
+              : sedangEdit
+                ? "Simpan Perubahan"
+                : "Tambah"}
+        </button>
+        {sedangEdit && (
+          <button
+            className="tombol-batal"
+            type="button"
+            onClick={onBatalEdit}
+            disabled={sedangMenyimpan}
+          >
+            Batal
+          </button>
+        )}
+      </div>
     </form>
   );
 }

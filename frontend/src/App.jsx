@@ -4,7 +4,7 @@ import RingkasanSnippet from "./components/ringkasanSnippet";
 import FormSnippet from "./components/formSnippet";
 import FilterSnippet from "./components/filterSnippet";
 import DaftarSnippet from "./components/daftarSnippet";
-import { ambilSnippet, simpanSnippet } from "./services/snippetApi";
+import { ambilSnippet, perbaruiSnippet, simpanSnippet } from "./services/snippetApi";
 
 function App() {
   const [daftarSnippet, setDaftarSnippet] = useState([]);
@@ -13,6 +13,7 @@ function App() {
   const [kataKunci, setKataKunci] = useState("");
   const [bahasaAktif, setBahasaAktif] = useState("Semua");
   const [jumlahPercobaan, setJumlahPercobaan] = useState(0);
+  const [snippetDiedit, setSnippetDiedit] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,7 +31,7 @@ function App() {
           return;
         }
 
-        setPesanError(error.message);
+        setPesanError(error instanceof Error ? error.message : "Terjadi kesalahan saat memuat snippet.");
         setStatus("error");
       }
     }
@@ -59,6 +60,24 @@ function App() {
     setBahasaAktif("Semua");
   }
 
+  async function perbaruiDataSnippet(dataBaru) {
+    const snippetDiperbarui = await perbaruiSnippet(snippetDiedit.id, dataBaru);
+    setDaftarSnippet((daftarSaatIni) =>
+      daftarSaatIni.map((snippet) =>
+        snippet.id === snippetDiperbarui.id ? snippetDiperbarui : snippet,
+      ),
+    );
+    setSnippetDiedit(null);
+  }
+
+  function mulaiEditSnippet(snippet) {
+    setSnippetDiedit(snippet);
+    setPesanError("");
+    setKataKunci("");
+    setBahasaAktif("Semua");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   return (
     <div className="app">
       <Header
@@ -69,12 +88,19 @@ function App() {
       {status === "success" && <RingkasanSnippet daftarSnippet={daftarSnippet} />}
 
       <div className="layout">
-        <FormSnippet onTambah={tambahSnippet} disabled={status === "loading"} />
+        <FormSnippet
+          key={snippetDiedit?.id ?? "snippet-baru"}
+          onTambah={tambahSnippet}
+          onPerbarui={perbaruiDataSnippet}
+          onBatalEdit={() => setSnippetDiedit(null)}
+          snippetDiedit={snippetDiedit}
+          disabled={status === "loading"}
+        />
 
         <main className="konten">
           {status === "loading" && (
             <p className="status-api" role="status">
-              Memuat snippet dari MockAPI…
+              Memuat snippet…
             </p>
           )}
 
@@ -94,7 +120,7 @@ function App() {
           {status === "success" && (
             <>
               <p className="status-api" role="status">
-                Data MockAPI berhasil dimuat.
+                Data snippet berhasil dimuat.
               </p>
               {daftarSnippet.length > 0 && (
                 <FilterSnippet
@@ -110,6 +136,7 @@ function App() {
               <DaftarSnippet
                 daftarSnippet={snippetTampil}
                 totalSnippet={daftarSnippet.length}
+                onEdit={mulaiEditSnippet}
               />
             </>
           )}
