@@ -7,7 +7,9 @@ CodeVault adalah aplikasi web untuk menyimpan, mencari, dan memfilter potongan k
 - Menambah snippet dengan judul, bahasa/tool, kode, dan catatan opsional.
 - Mencari berdasarkan judul, kode, atau catatan.
 - Memfilter daftar berdasarkan bahasa/tool.
+- Memuat daftar secara bertahap dan menunda pemrosesan pencarian.
 - Menampilkan status loading dan pesan error saat mengambil data.
+- Mengedit snippet yang sudah dibuat.
 - Menyimpan snippet melalui REST API ke PostgreSQL.
 
 ## Teknologi
@@ -117,6 +119,7 @@ npm run test:e2e
 # frontend
 npm run build
 npm run lint
+npm test
 ```
 
 ## Struktur singkat
@@ -128,12 +131,13 @@ CodeVault/
 │   └── src/
 │       ├── database/       # PrismaModule dan PrismaService
 │       └── snippets/       # Controller, DTO, dan service REST API
-└── frontend/
+├── frontend/
     └── src/
         ├── components/     # Komponen antarmuka
         └── services/       # Request ke backend
+└── screenshot/             # Bukti test dan audit performa frontend
 ```
 
 ## Batasan saat ini
 
-API sudah menyediakan operasi CRUD. Antarmuka frontend saat ini menggunakan daftar, pencarian, filter, dan penambahan snippet; tombol edit dan hapus belum tersedia.
+API menyediakan operasi CRUD. Frontend saat ini mendukung penambahan dan pengeditan snippet, pencarian, filter, dan pemuatan daftar bertahap; penghapusan belum tersedia.

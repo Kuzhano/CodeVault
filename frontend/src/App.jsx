@@ -1,19 +1,34 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Header from "./components/header";
 import RingkasanSnippet from "./components/ringkasanSnippet";
 import FormSnippet from "./components/formSnippet";
 import FilterSnippet from "./components/filterSnippet";
 import DaftarSnippet from "./components/daftarSnippet";
 import { ambilSnippet, perbaruiSnippet, simpanSnippet } from "./services/snippetApi";
+import { filterSnippet } from "./utils/snippetUtils";
+
+const WAKTU_DEBOUNCE_MS = 250;
+const JUMLAH_PER_HALAMAN = 12;
 
 function App() {
   const [daftarSnippet, setDaftarSnippet] = useState([]);
   const [status, setStatus] = useState("loading");
   const [pesanError, setPesanError] = useState("");
   const [kataKunci, setKataKunci] = useState("");
+  const [kataKunciDiterapkan, setKataKunciDiterapkan] = useState("");
   const [bahasaAktif, setBahasaAktif] = useState("Semua");
+  const [jumlahDitampilkan, setJumlahDitampilkan] = useState(JUMLAH_PER_HALAMAN);
   const [jumlahPercobaan, setJumlahPercobaan] = useState(0);
   const [snippetDiedit, setSnippetDiedit] = useState(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setKataKunciDiterapkan(kataKunci),
+      WAKTU_DEBOUNCE_MS,
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [kataKunci]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,27 +55,31 @@ function App() {
     return () => controller.abort();
   }, [jumlahPercobaan]);
 
-  const daftarBahasa = [...new Set(daftarSnippet.map((snippet) => snippet.bahasa))];
-  const kata = kataKunci.trim().toLowerCase();
-  const snippetTampil = daftarSnippet.filter((snippet) => {
-    const cocokBahasa = bahasaAktif === "Semua" || snippet.bahasa === bahasaAktif;
-    const cocokKata =
-      snippet.judul.toLowerCase().includes(kata) ||
-      snippet.kode.toLowerCase().includes(kata) ||
-      snippet.catatan.toLowerCase().includes(kata);
-    return cocokBahasa && cocokKata;
-  });
+  const daftarBahasa = useMemo(
+    () => [...new Set(daftarSnippet.map((snippet) => snippet.bahasa))],
+    [daftarSnippet],
+  );
+  const snippetTampil = useMemo(
+    () => filterSnippet(daftarSnippet, kataKunciDiterapkan, bahasaAktif),
+    [daftarSnippet, kataKunciDiterapkan, bahasaAktif],
+  );
+  const snippetTerlihat = useMemo(
+    () => snippetTampil.slice(0, jumlahDitampilkan),
+    [snippetTampil, jumlahDitampilkan],
+  );
 
-  async function tambahSnippet(dataBaru) {
+  const tambahSnippet = useCallback(async (dataBaru) => {
     const snippetBaru = await simpanSnippet(dataBaru);
     setDaftarSnippet((daftarSaatIni) => [snippetBaru, ...daftarSaatIni]);
     setStatus("success");
     setPesanError("");
     setKataKunci("");
+    setKataKunciDiterapkan("");
     setBahasaAktif("Semua");
-  }
+    setJumlahDitampilkan(JUMLAH_PER_HALAMAN);
+  }, []);
 
-  async function perbaruiDataSnippet(dataBaru) {
+  const perbaruiDataSnippet = useCallback(async (dataBaru) => {
     const snippetDiperbarui = await perbaruiSnippet(snippetDiedit.id, dataBaru);
     setDaftarSnippet((daftarSaatIni) =>
       daftarSaatIni.map((snippet) =>
@@ -68,15 +87,31 @@ function App() {
       ),
     );
     setSnippetDiedit(null);
-  }
+  }, [snippetDiedit]);
 
-  function mulaiEditSnippet(snippet) {
+  const mulaiEditSnippet = useCallback((snippet) => {
     setSnippetDiedit(snippet);
     setPesanError("");
     setKataKunci("");
+    setKataKunciDiterapkan("");
     setBahasaAktif("Semua");
+    setJumlahDitampilkan(JUMLAH_PER_HALAMAN);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  }, []);
+
+  const batalEditSnippet = useCallback(() => setSnippetDiedit(null), []);
+  const ubahKataKunci = useCallback((kataKunciBaru) => {
+    setKataKunci(kataKunciBaru);
+    setJumlahDitampilkan(JUMLAH_PER_HALAMAN);
+  }, []);
+  const ubahBahasa = useCallback((bahasaBaru) => {
+    setBahasaAktif(bahasaBaru);
+    setJumlahDitampilkan(JUMLAH_PER_HALAMAN);
+  }, []);
+  const muatLebihBanyak = useCallback(
+    () => setJumlahDitampilkan((jumlah) => jumlah + JUMLAH_PER_HALAMAN),
+    [],
+  );
 
   return (
     <div className="app">
@@ -92,7 +127,7 @@ function App() {
           key={snippetDiedit?.id ?? "snippet-baru"}
           onTambah={tambahSnippet}
           onPerbarui={perbaruiDataSnippet}
-          onBatalEdit={() => setSnippetDiedit(null)}
+          onBatalEdit={batalEditSnippet}
           snippetDiedit={snippetDiedit}
           disabled={status === "loading"}
         />
@@ -125,18 +160,20 @@ function App() {
               {daftarSnippet.length > 0 && (
                 <FilterSnippet
                   kataKunci={kataKunci}
-                  onUbahKataKunci={setKataKunci}
+                  onUbahKataKunci={ubahKataKunci}
                   daftarBahasa={daftarBahasa}
                   bahasaAktif={bahasaAktif}
-                  onUbahBahasa={setBahasaAktif}
+                  onUbahBahasa={ubahBahasa}
                   jumlahTampil={snippetTampil.length}
                   totalSnippet={daftarSnippet.length}
                 />
               )}
               <DaftarSnippet
-                daftarSnippet={snippetTampil}
+                daftarSnippet={snippetTerlihat}
                 totalSnippet={daftarSnippet.length}
+                totalHasil={snippetTampil.length}
                 onEdit={mulaiEditSnippet}
+                onMuatLebih={muatLebihBanyak}
               />
             </>
           )}

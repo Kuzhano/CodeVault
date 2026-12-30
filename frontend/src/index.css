@@ -380,6 +380,21 @@ button:focus-visible {
   border: 1px dashed var(--line);
   border-radius: 12px;
 }
+.tombol-muat-lebih {
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tombol-muat-lebih:hover {
+  border-color: var(--accent);
+}
 
 /* Tablet: dua field form berdampingan */
 @media (min-width: 640px) and (max-width: 899px) {

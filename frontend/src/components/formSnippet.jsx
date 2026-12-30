@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { memo, useState } from "react";
+import { dapatkanErrorValidasiSnippet } from "../utils/snippetUtils";
 
 const PILIHAN_BAHASA = ["JavaScript", "Python", "SQL", "Bash", "Git", "CSS", "HTML"];
 
@@ -20,8 +21,9 @@ function FormSnippet({
   async function handleSubmit(event) {
     event.preventDefault();
 
-    if (judul.trim() === "" || kode.trim() === "") {
-      setPesanError("Judul dan kode wajib diisi.");
+    const errorValidasi = dapatkanErrorValidasiSnippet({ judul, kode });
+    if (errorValidasi) {
+      setPesanError(errorValidasi);
       return;
     }
 
@@ -133,4 +135,4 @@ function FormSnippet({
   );
 }
 
-export default FormSnippet;
+export default memo(FormSnippet);

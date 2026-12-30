@@ -40,7 +40,7 @@ function FilterSnippet({
       </div>
 
       <p className="info-hasil">
-        Menampilkan {jumlahTampil} dari {totalSnippet} snippet
+        Hasil filter: {jumlahTampil} dari {totalSnippet} snippet
       </p>
     </section>
   );

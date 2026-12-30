@@ -1,11 +1,18 @@
+import { memo } from "react";
 import KartuSnippet from "./kartuSnippet";
 
-function DaftarSnippet({ daftarSnippet, totalSnippet, onEdit }) {
+function DaftarSnippet({
+  daftarSnippet,
+  totalSnippet,
+  totalHasil,
+  onEdit,
+  onMuatLebih,
+}) {
   if (totalSnippet === 0) {
     return <p className="kosong">Belum ada data snippet</p>;
   }
 
-  if (daftarSnippet.length === 0) {
+  if (totalHasil === 0) {
     return <p className="kosong">Tidak ada snippet yang cocok. Coba kata kunci atau bahasa lain.</p>;
   }
 
@@ -22,8 +29,13 @@ function DaftarSnippet({ daftarSnippet, totalSnippet, onEdit }) {
           onEdit={onEdit}
         />
       ))}
+      {daftarSnippet.length < totalHasil && (
+        <button className="tombol-muat-lebih" type="button" onClick={onMuatLebih}>
+          Muat lebih banyak ({totalHasil - daftarSnippet.length} tersisa)
+        </button>
+      )}
     </section>
   );
 }
 
-export default DaftarSnippet;
+export default memo(DaftarSnippet);
