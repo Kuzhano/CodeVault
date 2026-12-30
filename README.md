@@ -1,142 +1,139 @@
 # CodeVault
 
-Aplikasi web untuk menyimpan potongan kode dan perintah yang sering terlupa, seperti command Git, query SQL, atau trik CSS, supaya tidak perlu mencarinya ulang setiap kali dibutuhkan. Setiap snippet dilengkapi judul, bahasa/tool, kode, dan catatan singkat, lalu bisa dicari dan difilter dengan cepat.
+CodeVault adalah aplikasi web untuk menyimpan, mencari, dan memfilter potongan kode atau perintah. Frontend dibuat dengan React dan Vite. Backend menggunakan NestJS, Prisma ORM, dan PostgreSQL agar data snippet tersimpan permanen.
 
 ## Fitur
 
-- **Tambah snippet**: simpan judul, bahasa/tool, kode, dan catatan opsional.
-- **Cari snippet**: pencarian langsung pada judul, kode, dan catatan (tidak membedakan huruf besar/kecil).
-- **Filter per bahasa/tool**: tombol filter dibuat otomatis dari bahasa yang ada di data.
-- **Penanda warna per bahasa**: tiap bahasa punya warna sendiri pada kartu, badge, dan tombol filter.
-- **Ringkasan koleksi**: jumlah snippet dan jumlah bahasa/tool yang tersimpan.
-- **Tampilan responsif**: nyaman dipakai di HP, tablet, maupun desktop.
+- Menambah snippet dengan judul, bahasa/tool, kode, dan catatan opsional.
+- Mencari berdasarkan judul, kode, atau catatan.
+- Memfilter daftar berdasarkan bahasa/tool.
+- Menampilkan status loading dan pesan error saat mengambil data.
+- Menyimpan snippet melalui REST API ke PostgreSQL.
 
 ## Teknologi
 
-- [React](https://react.dev/) (JavaScript/JSX)
-- [Vite](https://vite.dev/) sebagai build tool dan development server
-- CSS biasa, tanpa library UI tambahan
+- React, Vite, dan CSS
+- NestJS REST API
+- Prisma ORM
+- PostgreSQL
 
-## Menjalankan di Komputer Sendiri
+## Persiapan
 
-### Prasyarat
+Pastikan sudah memasang Node.js dan npm, serta PostgreSQL sudah berjalan. Buat database PostgreSQL bernama `codevault`.
 
-- [Node.js](https://nodejs.org/) (disarankan versi LTS terbaru)
-- npm (sudah termasuk saat memasang Node.js)
-- Git
+### 1. Konfigurasi dan jalankan backend
 
-### Langkah
+Buka Command Prompt di folder proyek:
 
-```bash
-# 1. Clone repository
-git clone https://github.com/Kuzhano/CodeVault.git
+```CMD
+cd backend
+Copy-Item .env.example .env
+```
 
-# 2. Masuk ke folder project
-cd CodeVault
+Edit `backend/.env`, lalu isi `DATABASE_URL` dengan connection string database PostgreSQL. Contoh format:
 
-# 3. Pasang dependency
+```env
+DATABASE_URL="postgresql://postgres:PASSWORD_ANDA@localhost:5432/codevault?schema=public"
+PORT=3001
+FRONTEND_URL="http://localhost:5173"
+```
+
+Ganti `PASSWORD_ANDA` dengan password PostgreSQL. Jangan membagikan atau meng-commit file `.env`.
+
+Kemudian jalankan:
+
+```CMD
 npm install
+npm run db:generate
+npm run db:migrate -- --name init
+npm run start:dev
+```
 
-# 4. Atur URL collection MockAPI
+Backend berjalan di `http://localhost:3001`. Biarkan terminal ini tetap terbuka.
+
+### 2. Konfigurasi dan jalankan frontend
+
+Buka terminal Command Prompt baru dari folder root proyek:
+
+```CMD
+cd frontend
 Copy-Item .env.example .env.local
-# Buka .env.local dan isi VITE_MOCKAPI_URL dengan URL collection MockAPI
-
-# 5. Jalankan development server
+npm install
 npm run dev
 ```
 
-Buka [http://localhost:5173](http://localhost:5173) di browser.
-Perintah `Copy-Item` berlaku di PowerShell; file juga bisa disalin melalui File Explorer. Jangan commit `.env.local`.
+Frontend berjalan di `http://localhost:5173`. Default URL API di `frontend/.env.example` sudah menunjuk ke backend port `3001`. Setelah mengubah file environment, restart server frontend.
 
-### Integrasi MockAPI
+## Database dan model snippet
 
-Aplikasi memakai `fetch()` untuk mengambil daftar snippet (`GET`) dan mengirim snippet baru (`POST`) ke URL yang diatur lewat `VITE_MOCKAPI_URL` di `.env.local`. Masukkan URL collection MockAPI, misalnya `https://<project-id>.mockapi.io/api/v1/snippets`, lalu restart development server setelah mengubah file environment.
+Schema Prisma berada di [backend/prisma/schema.prisma](./backend/prisma/schema.prisma). Model `Snippet` memiliki field:
 
-Setiap record collection harus memiliki bentuk berikut:
+| Field | Keterangan |
+| --- | --- |
+| `id` | ID unik yang dibuat Prisma |
+| `judul` | Judul snippet |
+| `bahasa` | Bahasa pemrograman atau nama tool |
+| `kode` | Kode/perintah, dapat berisi beberapa baris |
+| `catatan` | Catatan opsional, default string kosong |
+| `createdAt` | Waktu pembuatan otomatis |
+| `updatedAt` | Waktu perubahan otomatis |
+
+Prisma menyimpan model tersebut ke tabel `snippets`. Untuk mengubah model, edit schema dan buat migrasi baru dengan `npm run db:migrate -- --name nama-perubahan`.
+
+## REST API
+
+Backend menyediakan endpoint berikut:
+
+| Method | Path | Kegunaan |
+| --- | --- | --- |
+| `GET` | `/snippets` | Mengambil semua snippet |
+| `GET` | `/snippets/:id` | Mengambil satu snippet |
+| `POST` | `/snippets` | Menambahkan snippet |
+| `PATCH` | `/snippets/:id` | Mengubah snippet |
+| `DELETE` | `/snippets/:id` | Menghapus snippet |
+
+Contoh body untuk `POST /snippets`:
 
 ```json
 {
   "judul": "Batalkan commit terakhir",
   "bahasa": "Git",
   "kode": "git reset --soft HEAD~1",
-  "catatan": "Commit dibatalkan, perubahan file tetap ada di staging."
+  "catatan": "Commit dibatalkan, perubahan tetap ada di staging."
 }
 ```
 
-MockAPI mengelola `id` pada record. `catatan` boleh berupa string kosong. Saat daftar sedang dimuat, aplikasi menampilkan indikator loading; bila gagal, tampilkan pesan error beserta tombol **Coba Lagi**. Snippet yang berhasil dikirim lewat form akan langsung ditambahkan ke daftar.
+## Perintah validasi
 
-### Perintah lain
+Jalankan dari folder masing-masing:
 
-| Perintah          | Fungsi                                              |
-| ----------------- | --------------------------------------------------- |
-| `npm run dev`     | Menjalankan server pengembangan                     |
-| `npm run build`   | Membuat versi produksi di folder `dist/`            |
-| `npm run preview` | Menjalankan hasil build secara lokal untuk dicoba   |
-| `npm run lint`    | Memeriksa kode dengan ESLint                        |
+```CMD
+# backend
+npm run build
+npm run lint
+npm test
+npm run test:e2e
 
-## Cara Menggunakan
-
-### Menambah snippet
-
-1. Isi **Judul** dengan nama yang mudah dicari, misalnya "Batalkan commit terakhir".
-2. Pilih **Bahasa / Tool** dari daftar.
-3. Tempel **Kode** atau perintahnya. Spasi dan baris baru akan dipertahankan.
-4. Isi **Catatan** jika perlu, misalnya kapan snippet itu dipakai (opsional).
-5. Klik **Tambah**. Snippet baru muncul di urutan paling atas.
-
-Judul dan kode wajib diisi. Jika salah satunya kosong, akan muncul pesan peringatan.
-
-### Mencari dan memfilter
-
-- Ketik di kolom pencarian untuk mencari berdasarkan judul, kode, atau catatan.
-- Klik tombol bahasa/tool (misalnya **Git** atau **SQL**) untuk hanya menampilkan snippet dari kategori itu. Klik **Semua** untuk kembali menampilkan semuanya.
-- Pencarian dan filter bisa dipakai bersamaan. Teks "Menampilkan X dari Y snippet" menunjukkan jumlah hasilnya.
-
-## Struktur Project
-
-```
-pustaka-snippet-frontend/
-├── index.html
-├── package.json
-└── src/
-    ├── main.jsx                  # Titik masuk aplikasi
-    ├── App.jsx                   # State utama, logika tambah dan filter
-    ├── index.css                 # Seluruh styling aplikasi
-    └── components/
-        ├── header.jsx            # Judul dan deskripsi aplikasi
-        ├── ringkasanSnippet.jsx  # Jumlah snippet dan bahasa
-        ├── formSnippet.jsx       # Form tambah snippet
-        ├── filterSnippet.jsx     # Kolom pencarian dan tombol filter
-        ├── daftarSnippet.jsx     # Daftar snippet dan kondisi kosong
-        └── kartuSnippet.jsx      # Tampilan satu snippet
+# frontend
+npm run build
+npm run lint
 ```
 
-### Alur data
+## Struktur singkat
 
-`App.jsx` memuat daftar dari MockAPI saat aplikasi dibuka dan menyimpan data serta status loading/error, kata kunci pencarian, dan bahasa yang sedang dipilih. `src/services/snippetApi.js` menangani request GET/POST dan validasi respons. Daftar yang tampil adalah hasil penyaringan data API, diteruskan ke component anak melalui props.
-
-## Kustomisasi
-
-### Menambah pilihan bahasa/tool
-
-1. Tambahkan nama bahasa pada array `PILIHAN_BAHASA` di `src/components/formSnippet.jsx`.
-2. (Opsional) Tambahkan warna penandanya di bagian atas `src/index.css`:
-
-```css
-[data-bahasa="PHP"] { --warna: #777bb3; }
+```text
+CodeVault/
+├── backend/
+│   ├── prisma/             # Schema dan migrasi PostgreSQL
+│   └── src/
+│       ├── database/       # PrismaModule dan PrismaService
+│       └── snippets/       # Controller, DTO, dan service REST API
+└── frontend/
+    └── src/
+        ├── components/     # Komponen antarmuka
+        └── services/       # Request ke backend
 ```
 
-Bahasa tanpa warna khusus tetap tampil dengan warna abu-abu bawaan.
+## Batasan saat ini
 
-## Keterbatasan Saat Ini
-
-- Aplikasi frontend bergantung pada URL dan ketersediaan collection MockAPI yang dikonfigurasi.
-- Belum ada fitur edit dan hapus snippet.
-
-## Rencana Pengembangan
-
-- [ ] Hapus dan edit snippet
-- [ ] Tombol salin kode ke clipboard
-- [ ] Penyimpanan permanen melalui backend dan database
-- [ ] Login pengguna agar tiap orang punya koleksi sendiri
-- [ ] Penjelasan snippet otomatis menggunakan AI
+API sudah menyediakan operasi CRUD. Antarmuka frontend saat ini menggunakan daftar, pencarian, filter, dan penambahan snippet; tombol edit dan hapus belum tersedia.
