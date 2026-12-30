@@ -4,6 +4,7 @@ import RingkasanSnippet from "./components/ringkasanSnippet";
 import FormSnippet from "./components/formSnippet";
 import FilterSnippet from "./components/filterSnippet";
 import DaftarSnippet from "./components/daftarSnippet";
+import AiSnippetGenerator from "./components/aiSnippetGenerator";
 import { ambilSnippet, perbaruiSnippet, simpanSnippet } from "./services/snippetApi";
 import { filterSnippet } from "./utils/snippetUtils";
 
@@ -20,6 +21,8 @@ function App() {
   const [jumlahDitampilkan, setJumlahDitampilkan] = useState(JUMLAH_PER_HALAMAN);
   const [jumlahPercobaan, setJumlahPercobaan] = useState(0);
   const [snippetDiedit, setSnippetDiedit] = useState(null);
+  const [draftFromAi, setDraftFromAi] = useState(null);
+  const [revisiDraftAi, setRevisiDraftAi] = useState(0);
 
   useEffect(() => {
     const timer = window.setTimeout(
@@ -71,6 +74,7 @@ function App() {
   const tambahSnippet = useCallback(async (dataBaru) => {
     const snippetBaru = await simpanSnippet(dataBaru);
     setDaftarSnippet((daftarSaatIni) => [snippetBaru, ...daftarSaatIni]);
+    setDraftFromAi(null);
     setStatus("success");
     setPesanError("");
     setKataKunci("");
@@ -90,6 +94,7 @@ function App() {
   }, [snippetDiedit]);
 
   const mulaiEditSnippet = useCallback((snippet) => {
+    setDraftFromAi(null);
     setSnippetDiedit(snippet);
     setPesanError("");
     setKataKunci("");
@@ -100,6 +105,10 @@ function App() {
   }, []);
 
   const batalEditSnippet = useCallback(() => setSnippetDiedit(null), []);
+  const terapkanDraftAi = useCallback((draft) => {
+    setDraftFromAi(draft);
+    setRevisiDraftAi((revisi) => revisi + 1);
+  }, []);
   const ubahKataKunci = useCallback((kataKunciBaru) => {
     setKataKunci(kataKunciBaru);
     setJumlahDitampilkan(JUMLAH_PER_HALAMAN);
@@ -123,14 +132,20 @@ function App() {
       {status === "success" && <RingkasanSnippet daftarSnippet={daftarSnippet} />}
 
       <div className="layout">
-        <FormSnippet
-          key={snippetDiedit?.id ?? "snippet-baru"}
-          onTambah={tambahSnippet}
-          onPerbarui={perbaruiDataSnippet}
-          onBatalEdit={batalEditSnippet}
-          snippetDiedit={snippetDiedit}
-          disabled={status === "loading"}
-        />
+        <div className="kolom-form">
+          {!snippetDiedit && (
+            <AiSnippetGenerator onDraftDibuat={terapkanDraftAi} />
+          )}
+          <FormSnippet
+            key={snippetDiedit?.id ?? `snippet-baru-${revisiDraftAi}`}
+            onTambah={tambahSnippet}
+            onPerbarui={perbaruiDataSnippet}
+            onBatalEdit={batalEditSnippet}
+            snippetDiedit={snippetDiedit}
+            draftFromAi={draftFromAi}
+            disabled={status === "loading"}
+          />
+        </div>
 
         <main className="konten">
           {status === "loading" && (

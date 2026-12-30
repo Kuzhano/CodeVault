@@ -11,6 +11,7 @@ CodeVault adalah aplikasi web untuk menyimpan, mencari, dan memfilter potongan k
 - Menampilkan status loading dan pesan error saat mengambil data.
 - Mengedit snippet yang sudah dibuat.
 - Menyimpan snippet melalui REST API ke PostgreSQL.
+- Membuat draft snippet dengan AI Groq, lalu meninjau dan menyimpan secara manual.
 
 ## Teknologi
 
@@ -93,6 +94,7 @@ Backend menyediakan endpoint berikut:
 | `POST` | `/snippets` | Menambahkan snippet |
 | `PATCH` | `/snippets/:id` | Mengubah snippet |
 | `DELETE` | `/snippets/:id` | Menghapus snippet |
+| `POST` | `/ai/snippets/generate` | Membuat draft snippet (memerlukan bearer token AI) |
 
 Contoh body untuk `POST /snippets`:
 
@@ -104,6 +106,39 @@ Contoh body untuk `POST /snippets`:
   "catatan": "Commit dibatalkan, perubahan tetap ada di staging."
 }
 ```
+
+## Integrasi AI dan batas kepercayaan
+
+Masukkan `GROQ_API_KEY`, `GROQ_MODEL`, dan `AI_ACCESS_TOKEN` secara manual hanya ke
+`backend/.env` (template tersedia di `backend/.env.example`). Pilih `GROQ_MODEL` yang
+aktif di akun Groq. `AI_ACCESS_TOKEN` adalah token akses aplikasi yang terpisah dari
+API key Groq; pengguna memasukkannya di form AI dan frontend menyimpannya hanya di
+`sessionStorage` untuk sesi tab tersebut. Jangan commit `.env` atau menaruh rahasia
+di variabel `VITE_*`.
+
+```mermaid
+flowchart LR
+  U[Pengguna] -->|Deskripsi snippet| B[Frontend React]
+  B -->|Prompt + bearer AI_ACCESS_TOKEN| A[Backend NestJS: DTO + guard]
+  subgraph   subgraph AppTrust["Batas kepercayaan aplikasi"]
+    B
+    A
+    A -->|Prompt + GROQ_API_KEY dari backend .env| G[Groq API]
+    G -->|Keluaran model tidak tepercaya| A
+    A -->|Draft ternormalisasi saja| B
+  end
+  B -->|POST /snippets hanya setelah pengguna menekan Tambah| A
+  A -->|CRUD snippet| D[(PostgreSQL)]
+```
+
+Prompt divalidasi (10–2.000 karakter) dan dipisahkan dari instruksi sistem. Hasil
+model diparsing sebagai JSON, dibatasi pada field yang diizinkan, dibatasi panjangnya,
+dan diberi fallback bila field tidak valid. Endpoint generator tidak menyimpan hasil
+ke database. Pengguna tetap harus memeriksa serta mengedit kode sebelum menekan
+**Tambah**. Prompt dikirim ke layanan Groq; jangan masukkan rahasia atau data sensitif.
+
+Bearer token ini melindungi endpoint generator, bukan autentikasi pengguna penuh dan
+bukan pengganti autentikasi/otorisasi untuk deployment publik.
 
 ## Perintah validasi
 

@@ -108,6 +108,39 @@ body {
   gap: 16px;
   min-width: 0;
 }
+.kolom-form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* AI */
+.ai-generator {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.ai-generator h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.ai-generator form {
+  display: grid;
+  gap: 12px;
+}
+.ai-generator-hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.ai-generator-message {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--accent-dark);
+}
 
 /* Form */
 .form {
